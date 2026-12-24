@@ -23,7 +23,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const $=id=>document.getElementById(id),root=$('game');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x8297a5);scene.fog=new THREE.Fog(0x8297a5,100,190);
-const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,260);camera.position.set(0,58,79);
+const camera=new THREE.PerspectiveCamera(49,innerWidth/innerHeight,.1,260);camera.position.set(0,76,104);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;root.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xd9efff,0x263326,2.0));
 const sun=new THREE.DirectionalLight(0xffedcf,2.6);sun.position.set(-35,65,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-75;sun.shadow.camera.right=75;sun.shadow.camera.top=70;sun.shadow.camera.bottom=-70;scene.add(sun);
@@ -44,8 +44,22 @@ const net=new THREE.Mesh(new THREE.BoxGeometry(7.5,4.8,2.7),new THREE.MeshBasicM
 for(const s of [-1,1]){for(let tier=0;tier<4;tier++){const z=s*(42+tier*3.4);const st=cube(118,3.4,3.4,mat(tier%2?0x293b48:0x344651),0,4+tier*3,z,true);st.rotation.x=s*.035}cube(122,1,1.2,mat(0x121e27),0,17.5,s*53,true);for(let x=-55;x<=55;x+=11){cube(.28,10,.28,metal,x,12,s*51,true)}}
 for(const s of [-1,1]){for(let tier=0;tier<4;tier++){const x=s*(60+tier*3);cube(3.3,3.2,80,mat(tier%2?0x263844:0x344651),x,4+tier*3,0,true)}cube(1,1,88,mat(0x121e27),s*72,17,0,true)}
 // Crowd rows with varied shirts, waving flags, banners
-const crowdM=[0xd8e0df,0xc3a34d,0x4c7b9c,0x9e554d,0x344e6a,0xd4d0c5,0x6b8b55,0x8c6a9a].map(c=>mat(c));
-for(let side of [-1,1])for(let i=0;i<1500;i++){const x=(Math.random()-.5)*112;const row=Math.floor(Math.random()*4);const z=side*(43+row*3.35+(Math.random()-.5)*1.4);const y=4+row*3.1+Math.random()*1.4;const person=new THREE.Group();const shirt=new THREE.Mesh(new THREE.CapsuleGeometry(.24,.48,3,6),crowdM[Math.floor(Math.random()*crowdM.length)]);shirt.position.y=.65;person.add(shirt);const head=new THREE.Mesh(new THREE.SphereGeometry(.17,7,6),mat(0xb98160));head.position.y=1.22;person.add(head);person.position.set(x,y,z);person.rotation.y=side===1?Math.PI:0;scene.add(person)}
+// Instanced crowd: thousands of visible supporters without thousands of draw calls
+const crowdColors=[0xd8e0df,0xc3a34d,0x4c7b9c,0x9e554d,0x344e6a,0xd4d0c5,0x6b8b55,0x8c6a9a];
+const crowdGeos={body:new THREE.CapsuleGeometry(.24,.48,3,6),head:new THREE.SphereGeometry(.17,7,6)};
+const crowdMats=crowdColors.map(c=>mat(c));
+const crowdInstances=crowdMats.map(m=>new THREE.InstancedMesh(crowdGeos.body,m,800));
+const crowdHeads=new THREE.InstancedMesh(crowdGeos.head,mat(0xb98160),1600);
+const dummy=new THREE.Object3D();let crowdCounts=crowdInstances.map(()=>0),headCount=0;
+for(let side of [-1,1])for(let i=0;i<800;i++){
+ const x=(Math.random()-.5)*112,row=Math.floor(Math.random()*4),z=side*(43+row*3.35+(Math.random()-.5)*1.4),y=4+row*3.1+Math.random()*1.4;
+ const ci=Math.floor(Math.random()*crowdInstances.length);
+ dummy.position.set(x,y+.65,z);dummy.rotation.set(0,side===1?Math.PI:0,0);dummy.scale.setScalar(.85+Math.random()*.3);dummy.updateMatrix();
+ crowdInstances[ci].setMatrixAt(crowdCounts[ci]++,dummy.matrix);
+ dummy.position.set(x,y+1.22,z);dummy.scale.setScalar(.9+Math.random()*.2);dummy.updateMatrix();crowdHeads.setMatrixAt(headCount++,dummy.matrix);
+}
+crowdInstances.forEach((m,i)=>{m.count=crowdCounts[i];m.instanceMatrix.needsUpdate=true;scene.add(m)});
+crowdHeads.count=headCount;crowdHeads.instanceMatrix.needsUpdate=true;scene.add(crowdHeads);
 // giant club flags on stadium corners
 const flagColors=[0xd7f33c,0x398bd2,0xd34e42,0xf0c84d];
 for(let i=0;i<12;i++){const x=-52+i*9.4;const s=i%2?1:-1;cube(.12,7,.12,metal,x,12,s*49);const f=new THREE.Mesh(new THREE.PlaneGeometry(4,2.2),mat(flagColors[i%4],.8));f.position.set(x+1.9,13,s*49);scene.add(f)}
@@ -122,7 +136,7 @@ for(const p of players){const d=Math.hypot(p.x-ball.position.x,p.z-ball.position
 if(Math.abs(ball.position.x)>54){ball.position.x=clamp(ball.position.x,-54,54);ball.userData.v.x*=-.5}
 if(ball.position.z<-38.5&&Math.abs(ball.position.x)<3.9)goal(home);else if(ball.position.z>38.5&&Math.abs(ball.position.x)<3.9)goal(away);else if(Math.abs(ball.position.z)>36.2){ball.position.z=Math.sign(ball.position.z)*36.2;ball.userData.v.z*=-.5}
 ball.rotation.x+=ball.userData.v.z*dt*2;ball.rotation.z-=ball.userData.v.x*dt*2;
-const camTarget=new THREE.Vector3(ball.position.x*.17,0,ball.position.z*.12);camera.position.lerp(new THREE.Vector3(camTarget.x,58,79+camTarget.z),1-Math.pow(.02,dt));camera.lookAt(camTarget.x,0,camTarget.z);
+const camTarget=new THREE.Vector3(ball.position.x*.17,0,ball.position.z*.12);camera.position.lerp(new THREE.Vector3(camTarget.x,76,104+camTarget.z),1-Math.pow(.02,dt));camera.lookAt(camTarget.x,0,camTarget.z);
 if(toastTime>0){toastTime-=dt;if(toastTime<=0){$('toast').style.opacity=0;$('toast').style.transform='translate(-50%,-12px)'}}
 for(let i=0;i<flareLights.length;i++)flareLights[i].intensity=2.2+Math.sin(performance.now()*.004+i*3)*.5;
 }
