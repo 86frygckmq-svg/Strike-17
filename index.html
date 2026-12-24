@@ -91,8 +91,22 @@ function update(dt){if(!active||paused)return;
 matchTime+=dt;const gameSeconds=Math.floor(matchTime*30);$('clock').textContent=String(Math.floor(gameSeconds/60)).padStart(2,'0')+':'+String(gameSeconds%60).padStart(2,'0');if(matchTime>=180){finish();return}
 const user=userPlayer||players.find(p=>p.team===home&&p.index===6);userPlayer=user;
 const ux=(keys.KeyD?1:0)-(keys.KeyA?1:0),uz=(keys.KeyS?1:0)-(keys.KeyW?1:0),run=keys.ShiftLeft||keys.ShiftRight;move(user,ux,uz,run?10:7.3,dt);
-if(owner===user){const facing=new THREE.Vector3(Math.sin(user.g.rotation.y),0,Math.cos(user.g.rotation.y));ball.position.set(user.x-facing.x*.8,.38,user.z-facing.z*.8);if(keys.Space&&!user.shotHeld)shoot(user,run?31:26);else if(keys.KeyE&&!user.passHeld)pass(user);user.shotHeld=!!keys.Space;user.passHeld=!!keys.KeyE}
-else{const dist=Math.hypot(user.x-ball.position.x,user.z-ball.position.z);if(dist<1.25&&(!owner||owner.team!==home)){owner=user;ball.userData.v.set(0,0,0)}}
+const userBallDist=Math.hypot(user.x-ball.position.x,user.z-ball.position.z);
+if(owner===user){
+  const facing=new THREE.Vector3(Math.sin(user.g.rotation.y),0,Math.cos(user.g.rotation.y));
+  ball.position.set(user.x-facing.x*.85,.38,user.z-facing.z*.85);
+  if(keys.Space&&!user.shotHeld)shoot(user,run?34:29);
+  else if(keys.KeyE&&!user.passHeld)pass(user);
+}else{
+  if(userBallDist<2.15&&(!owner||owner.team!==home)){
+    owner=user;ball.userData.v.set(0,0,0);
+    if(keys.Space&&!user.shotHeld)shoot(user,run?34:29);
+    else if(keys.KeyE&&!user.passHeld)pass(user);
+  }else if(keys.Space&&!user.shotHeld&&userBallDist<4.5){
+    owner=user;shoot(user,run?34:29);
+  }
+}
+user.shotHeld=!!keys.Space;user.passHeld=!!keys.KeyE;
 for(const p of players){if(p===user)continue;const own=p.team===home,attackDir=own?-1:1,baseX=p.base[0]*(own?1:-1),baseZ=p.base[1];let tx=baseX+ball.position.x*.17,tz=baseZ+ball.position.z*.14;
 const isKeeper=p.index===0;
 if(isKeeper){tx=clamp(ball.position.x*.35,-7,7);tz=attackDir*31;if(Math.abs(ball.position.z)>29&&Math.abs(ball.position.x)<12){tx=ball.position.x;tz=ball.position.z-attackDir*2}}
@@ -103,7 +117,7 @@ else{const dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);move(p,d>1?dx:0,d>1?dz:0,(isK
 p.shotCd=Math.max(0,p.shotCd-dt);
 }
 if(!owner){const v=ball.userData.v;ball.position.addScaledVector(v,dt);v.y-=9.8*dt;if(ball.position.y<.36){ball.position.y=.36;if(v.y<0)v.y*=-.42}v.x*=Math.pow(.986,dt*60);v.z*=Math.pow(.986,dt*60);
-for(const p of players){const d=Math.hypot(p.x-ball.position.x,p.z-ball.position.z);if(d<1.25&&ball.position.y<1.5&&(!owner||p.team===home)){if(!owner){owner=p;v.set(0,0,0);break}}}
+for(const p of players){const d=Math.hypot(p.x-ball.position.x,p.z-ball.position.z);if(d<1.35&&ball.position.y<1.5&&!owner){owner=p;v.set(0,0,0);break}else if(d<1.15&&ball.position.y<1.25&&owner&&p.team!==owner.team){owner=p;v.set(0,0,0);break}}
 }else if(owner!==user){const p=owner;const goalDist=Math.abs((p.team===home?-38:38)-p.z);if(goalDist<25&&Math.random()<dt*(.3+difficulty*.25))shoot(p,25+difficulty*3);else{const dir=p.team===home?-1:1;const nearby=players.some(q=>q.team!==p.team&&Math.hypot(q.x-p.x,q.z-p.z)<3.2);if(nearby&&Math.random()<dt*.9)pass(p);else{ball.position.set(p.x,.38,p.z+dir*.9)}}}
 if(Math.abs(ball.position.x)>54){ball.position.x=clamp(ball.position.x,-54,54);ball.userData.v.x*=-.5}
 if(ball.position.z<-38.5&&Math.abs(ball.position.x)<3.9)goal(home);else if(ball.position.z>38.5&&Math.abs(ball.position.x)<3.9)goal(away);else if(Math.abs(ball.position.z)>36.2){ball.position.z=Math.sign(ball.position.z)*36.2;ball.userData.v.z*=-.5}
