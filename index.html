@@ -37,7 +37,7 @@ function marking(x,z,w,d){cube(w,.025,d,chalk,x,-.06,z)}
 marking(0,-36,108,.18);marking(0,36,108,.18);marking(-54,0,.18,72);marking(54,0,.18,72);marking(0,0,.14,72);
 const ring=new THREE.Mesh(new THREE.RingGeometry(9.12,9.28,72),chalk);ring.rotation.x=-Math.PI/2;ring.position.y=-.045;scene.add(ring);
 const centerDot=new THREE.Mesh(new THREE.CircleGeometry(.2,20),chalk);centerDot.rotation.x=-Math.PI/2;centerDot.position.y=-.04;scene.add(centerDot);
-const goalFrame=mat(0xffffff,.27,.25),netMat=new THREE.MeshBasicMaterial({color:0xe7f3f5,transparent:true,opacity:.42});
+const goalFrame=mat(0xffffff,.27,.25),netMat=new THREE.MeshBasicMaterial({color:0xe7f3f5,transparent:true,opacity:.42,side:THREE.DoubleSide});
 for(const s of [-1,1]){
  marking(0,s*25,34,.15);marking(-17,s*30,.15,12);marking(17,s*30,.15,12);marking(0,s*30,34,.15);
  marking(0,s*35.75,7.8,.22);
