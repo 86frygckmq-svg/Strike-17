@@ -37,9 +37,42 @@ function marking(x,z,w,d){cube(w,.025,d,chalk,x,-.06,z)}
 marking(0,-36,108,.18);marking(0,36,108,.18);marking(-54,0,.18,72);marking(54,0,.18,72);marking(0,0,.14,72);
 const ring=new THREE.Mesh(new THREE.RingGeometry(9.12,9.28,72),chalk);ring.rotation.x=-Math.PI/2;ring.position.y=-.045;scene.add(ring);
 const centerDot=new THREE.Mesh(new THREE.CircleGeometry(.2,20),chalk);centerDot.rotation.x=-Math.PI/2;centerDot.position.y=-.04;scene.add(centerDot);
-for(const s of [-1,1]){marking(0,s*25,34,.15);marking(-17,s*30,.15,12);marking(17,s*30,.15,12);marking(0,s*30,34,.15);marking(0,s*36.7,7.5,.2);marking(-3.75,s*34.8,.2,4);marking(3.75,s*34.8,.2,4);
-const gz=s*38.3;cube(7.5,.22,.25,metal,0,2.45,gz,true);cube(.22,4.9,.25,metal,-3.75,2.45,gz,true);cube(.22,4.9,.25,metal,3.75,2.45,gz,true);
-const net=new THREE.Mesh(new THREE.BoxGeometry(7.5,4.8,2.7),new THREE.MeshBasicMaterial({color:0xeaf1f3,wireframe:true,transparent:true,opacity:.16}));net.position.set(0,2.35,gz+s*1.2);scene.add(net)}
+const goalFrame=mat(0xffffff,.27,.25),netMat=new THREE.MeshBasicMaterial({color:0xe7f3f5,transparent:true,opacity:.42});
+for(const s of [-1,1]){
+ marking(0,s*25,34,.15);marking(-17,s*30,.15,12);marking(17,s*30,.15,12);marking(0,s*30,34,.15);
+ marking(0,s*35.75,7.8,.22);
+ // Full-size goal mouth sits directly on the end line
+ const front=s*36.0,back=s*39.0,half=3.75,height=2.45,depth=3.0;
+ cube(7.8,.2,.18,goalFrame,0,.04,front);
+ cube(.22,height,.22,goalFrame,-half,height/2,front,true);
+ cube(.22,height,.22,goalFrame,half,height/2,front,true);
+ cube(7.72,.22,.22,goalFrame,0,height,front,true);
+ // Back frame, roof and side supports give the goal a clear 3D silhouette
+ cube(.18,height,.18,goalFrame,-half,height/2,back,true);
+ cube(.18,height,.18,goalFrame,half,height/2,back,true);
+ cube(7.55,.18,.18,goalFrame,0,height,back,true);
+ cube(.16,.16,depth,goalFrame,-half,height, s*(front+back)/2,true);
+ cube(.16,.16,depth,goalFrame,half,height,s*(front+back)/2,true);
+ // Visible net panels: rear, roof and both sides
+ const sidePanel=new THREE.Mesh(new THREE.PlaneGeometry(depth,height),netMat.clone());
+ sidePanel.position.set(-half,height/2,s*(front+back)/2);sidePanel.rotation.y=Math.PI/2;scene.add(sidePanel);
+ const sidePanel2=new THREE.Mesh(new THREE.PlaneGeometry(depth,height),netMat.clone());
+ sidePanel2.position.set(half,height/2,s*(front+back)/2);sidePanel2.rotation.y=Math.PI/2;scene.add(sidePanel2);
+ const rear=new THREE.Mesh(new THREE.PlaneGeometry(7.5,height),netMat.clone());
+ rear.position.set(0,height/2,back);scene.add(rear);
+ const roof=new THREE.Mesh(new THREE.PlaneGeometry(7.5,depth),netMat.clone());
+ roof.rotation.x=Math.PI/2;roof.position.set(0,height,s*(front+back)/2);scene.add(roof);
+ // Net cord grid, bright enough to read from the broadcast camera
+ for(let x=-3.5;x<=3.51;x+=.7){
+   cube(.025,height,.025,goalFrame,x,height/2,back);
+   cube(.025,.025,depth,goalFrame,x,height,s*(front+back)/2);
+ }
+ for(let y=.45;y<height;y+=.45){
+   cube(7.5,.022,.022,goalFrame,0,y,back);
+   cube(.022,.022,depth,goalFrame,-half,y,s*(front+back)/2);
+   cube(.022,.022,depth,goalFrame,half,y,s*(front+back)/2);
+ }
+}
 // stadium bowl, tiers, roof trusses and advertising boards
 for(const s of [-1,1]){for(let tier=0;tier<4;tier++){const z=s*(42+tier*3.4);const st=cube(118,3.4,3.4,mat(tier%2?0x293b48:0x344651),0,4+tier*3,z,true);st.rotation.x=s*.035}cube(122,1,1.2,mat(0x121e27),0,17.5,s*53,true);for(let x=-55;x<=55;x+=11){cube(.28,10,.28,metal,x,12,s*51,true)}}
 for(const s of [-1,1]){for(let tier=0;tier<4;tier++){const x=s*(60+tier*3);cube(3.3,3.2,80,mat(tier%2?0x263844:0x344651),x,4+tier*3,0,true)}cube(1,1,88,mat(0x121e27),s*72,17,0,true)}
